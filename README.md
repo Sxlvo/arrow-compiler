@@ -41,7 +41,7 @@ testo .arrow → parser.py → AST → semantic.py → AST con i tipi → codege
 
 - Lavoriamo direttamente su `main`, senza branch. Prima di iniziare `git pull`, alla fine `git commit` e `git push`.
 - Il lavoro è diviso in [milestone](https://github.com/Sxlvo/arrow-compiler/milestones), una per fase, e in [issue](https://github.com/Sxlvo/arrow-compiler/issues). Nel messaggio di commit scrivete `Closes #N` per chiudere l'issue.
-- Ogni issue ha un'etichetta **parte A**, **parte B** o **insieme**. Ognuno di noi sceglie una parte e la tiene per tutto il progetto:
+- Ogni issue ha un'etichetta **parte A**, **parte B** o **insieme**. Le due parti toccano sezioni diverse degli stessi file:
 
 | | Parte A: funzioni e istruzioni | Parte B: espressioni |
 |---|---|---|
@@ -52,7 +52,18 @@ testo .arrow → parser.py → AST → semantic.py → AST con i tipi → codege
 | `codegen.py` | variabili, `return`, `if`, `while`, `print` | operatori, `if` espressione, chiamate |
 | `tests/test_arrow.py` | programmi validi | programmi errati |
 
-Così, nella stessa fase, lavoriamo in parallelo su parti diverse dei file e `git pull` unisce le modifiche da solo. Si passa alla fase successiva quando sono chiuse tutte le issue della milestone. Le issue "insieme" chiudono ogni fase: si rilegge il codice dell'altro finché lo sapete spiegare tutti e due.
+**A ogni fase ci scambiamo le parti**, così tutti e due lavoriamo su istruzioni ed espressioni e conosciamo ogni file:
+
+| Fase | Parte A | Parte B |
+|---|---|---|
+| 3 Grammatica | Sxlvo | grandemassone |
+| 4-6 Parser e AST | grandemassone | Sxlvo |
+| 7 Semantica | Sxlvo | grandemassone |
+| 8 Codegen | grandemassone | Sxlvo |
+| 9-10 Test | Sxlvo | grandemassone |
+| 11-12 Documentazione | grandemassone | Sxlvo |
+
+Così, nella stessa fase, lavoriamo in parallelo su parti diverse dei file e `git pull` unisce le modifiche da solo. Si passa alla fase successiva quando sono chiuse tutte le issue della milestone. Prima di passare alla fase successiva ognuno rilegge la parte dell'altro e prova a spiegarla.
 - A ogni push GitHub Actions esegue i test (`.github/workflows/test.yml`).
 
 ## Regola di lavoro
