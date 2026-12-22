@@ -1,4 +1,4 @@
-# Arrow: un compilatore per un linguaggio con pipeline
+# Arrow |> un compilatore per un linguaggio con pipeline
 
 Progetto d'esame di Ingegneria dei Linguaggi di Programmazione (Università di Salerno, Prof. G. Costagliola), traccia A.
 Salvatore Lepore, Salvador Davide Passarelli.
