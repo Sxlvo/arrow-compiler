@@ -1,7 +1,13 @@
+# Ambiente Python e file generati
+.venv/
+venv/
 __pycache__/
 *.pyc
 *.ll
 .DS_Store
+.vscode/
+
+# Materiale del corso e traccia del professore: restano solo in locale
 materiale_corso/
 specifiche/traccia_progetti_professore.pdf
 specifiche/*_sorgente.html

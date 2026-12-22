@@ -37,10 +37,22 @@ Già adesso il compilatore funziona da capo a fondo per `fn main(): int = 10 + 5
 testo .arrow → parser.py → AST → semantic.py → AST con i tipi → codegen.py → LLVM IR → JIT
 ```
 
-## Come lavoriamo su GitHub
+## Come lavoriamo
 
-- Il lavoro è diviso in [milestone](https://github.com/Sxlvo/arrow-compiler/milestones), una per fase, e in [issue](https://github.com/Sxlvo/arrow-compiler/issues), una per gruppo di `TODO`.
-- Per ogni issue: un branch (es. `grammatica-parametri`), commit piccoli, una pull request che l'altro rivede prima del merge. Nel messaggio della pull request scrivete `Closes #N`.
+- Lavoriamo direttamente su `main`, senza branch. Prima di iniziare `git pull`, alla fine `git commit` e `git push`.
+- Il lavoro è diviso in [milestone](https://github.com/Sxlvo/arrow-compiler/milestones), una per fase, e in [issue](https://github.com/Sxlvo/arrow-compiler/issues). Nel messaggio di commit scrivete `Closes #N` per chiudere l'issue.
+- Ogni issue ha un'etichetta **parte A**, **parte B** o **insieme**. Ognuno di noi sceglie una parte e la tiene per tutto il progetto:
+
+| | Parte A: funzioni e istruzioni | Parte B: espressioni |
+|---|---|---|
+| `grammar.lark` | sezioni FUNZIONI e ISTRUZIONI | sezioni ESPRESSIONI e TOKEN |
+| `ast_nodes.py` | programma e istruzioni | espressioni |
+| `parser.py` | funzioni, tipi, istruzioni, `elseif` | espressioni, pipeline |
+| `semantic.py` | scope, funzioni, `main`, istruzioni | espressioni, `compatible`, chiamate |
+| `codegen.py` | variabili, `return`, `if`, `while`, `print` | operatori, `if` espressione, chiamate |
+| `tests/test_arrow.py` | programmi validi | programmi errati |
+
+Così, nella stessa fase, lavoriamo in parallelo su parti diverse dei file e `git pull` unisce le modifiche da solo. Si passa alla fase successiva quando sono chiuse tutte le issue della milestone. Le issue "insieme" chiudono ogni fase: si rilegge il codice dell'altro finché lo sapete spiegare tutti e due.
 - A ogni push GitHub Actions esegue i test (`.github/workflows/test.yml`).
 
 ## Regola di lavoro
