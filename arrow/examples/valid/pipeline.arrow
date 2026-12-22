@@ -1,0 +1,4 @@
+fn lower(x: int, y: int): int = if x < y then x else y
+fn scale(x: int, k: int): int = x * k
+
+fn main(): int = (7 + 5) |> lower(10) |> scale(3)

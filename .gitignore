@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.ll
+.DS_Store
+materiale_corso/
+specifiche/traccia_progetti_professore.pdf
+specifiche/*_sorgente.html

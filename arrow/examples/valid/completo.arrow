@@ -1,0 +1,33 @@
+fn lower(x: int, y: int): int = if x < y then x else y
+fn passes(score: int): bool = score >= 18
+
+fn fact(n: int): int {
+    let result: int = 1;
+    let i: int = 1;
+    while i <= n {
+        result = result * i;
+        i = i + 1;
+    }
+    return result;
+}
+
+fn grade(score: int): string {
+    if score >= 28 {
+        return "ottimo";
+    } elseif score |> passes() {
+        return "sufficiente";
+    }
+    return "insufficiente";
+}
+
+fn main(): int {
+    print("fattoriale di 5, al massimo 100:");
+    let value: int = 5 |> fact() |> lower(100);    # lower(fact(5), 100)
+    print(value);
+    print(grade(20));
+    if (value |> passes()) and not (value == 0) {
+        let half: real = value / 8.0;   # int convertito in real
+        print(half);
+    }
+    return value;
+}

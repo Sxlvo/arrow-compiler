@@ -1,0 +1,9 @@
+fn main(): int {
+    let a: int = 1;
+    let b: int = 2;
+    let c: int = 3;
+    if a < b < c {
+        print(1);
+    }
+    return 0;
+}

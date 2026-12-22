@@ -1,0 +1,7 @@
+fn main(): int {
+    if true {
+        let t: int = 1;
+    }
+    print(t);
+    return 0;
+}

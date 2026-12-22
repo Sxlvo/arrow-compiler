@@ -1,0 +1,2 @@
+fn f(n: int): int = f(n)
+fn main(): int = f(1)

@@ -1,0 +1,10 @@
+fn main(): int {
+    if true {
+        print(1);
+    } else {
+        print(2);
+    } elseif false {
+        print(3);
+    }
+    return 0;
+}

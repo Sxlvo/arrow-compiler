@@ -1,0 +1,2 @@
+fn f(x: int): int = x
+fn main(): int = 5 |> f

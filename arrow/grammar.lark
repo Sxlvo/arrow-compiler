@@ -1,0 +1,114 @@
+// =====================================================================
+// grammar.lark - Grammatica del linguaggio Arrow
+// Specifica: specifiche/proposta_arrow_v2.pdf, sezioni "Lessico" e "Sintassi"
+//
+// GIA' FATTO: un pezzo minimo che funziona, cioe' programmi come
+//     fn main(): int = 1 + 2 - 3
+// Provatelo subito:  python prova_grammatica.py examples/valid/minimo.arrow
+//
+// COME SI LEGGE (ripasso Lark, slide 07_lark_sintattica_transformer.pdf):
+//   MAIUSCOLO = token (lexer)     minuscolo = regola (parser)
+//   "fn"      = parola fissa: Lark le da' priorita' su ID
+//   -> nome   = alias: diventa il nome del metodo nel Transformer (parser.py)
+//   ?regola   = se ha un solo figlio, il nodo sparisce dall'albero
+//   [x] opzionale (se manca: None)   x* zero o piu'   x+ uno o piu'
+//
+// I nomi degli alias qui sotto li usa parser.py: se ne cambiate uno,
+// cambiate anche il metodo con lo stesso nome nel Transformer.
+// =====================================================================
+
+// Un programma e' una o piu' funzioni.
+start: function+
+
+// ---------------------------------------------------------------------
+// FUNZIONI
+// ---------------------------------------------------------------------
+// GIA' FATTO: solo la forma breve e SENZA parametri.
+function: "fn" ID "(" ")" ":" type "=" expr -> short_function
+
+// TODO 1 (parametri): sostituite "(" ")" con "(" [params] ")" e scrivete
+//   params: param ("," param)*
+//   param:  ...                  (es. x: int)
+// Poi aggiornate il metodo short_function in parser.py (riceve un figlio in piu').
+//
+// TODO 2 (forma a blocco): aggiungete una seconda alternativa a function,
+//   fn nome(parametri): tipo { istruzioni }        con alias -> block_function
+//   e la regola  block: "{" stmt* "}"
+
+// GIA' FATTO: un alias per ogni tipo.
+type: "int" -> int_type
+// TODO 3: aggiungete real, bool, string (alias real_type, bool_type, string_type).
+
+// ---------------------------------------------------------------------
+// ISTRUZIONI (TODO 4)
+// ---------------------------------------------------------------------
+// Una regola ?stmt con un'alternativa e un alias per ogni istruzione:
+//   let x: T = e;            -> let_stmt
+//   x = e;                   -> assign_stmt
+//   if e {..} elseif e {..} else {..}   -> if_stmt
+//        (elseif ripetibile: ( "elseif" expr block )*  ;  else facoltativo: [ "else" block ])
+//   while e {..}             -> while_stmt
+//   print(e);                -> print_stmt
+//   return e;                -> return_stmt
+
+// ---------------------------------------------------------------------
+// ESPRESSIONI: una regola per livello di precedenza
+// ---------------------------------------------------------------------
+// Scala completa (dalla precedenza piu' bassa alla piu' alta):
+//   expr        "if" expr "then" expr "else" expr  -> if_expr    oppure pipe
+//   pipe        pipe "|>" call  -> pipe                          oppure or_expr
+//   or_expr     or_expr "or" and_expr    -> or_op                oppure and_expr
+//   and_expr    and_expr "and" not_expr  -> and_op               oppure not_expr
+//   not_expr    "not" not_expr           -> not_op               oppure comparison
+//   comparison  sum "<" sum -> lt  (e <= > >= == != : le gt ge eq ne)  oppure sum
+//   sum         + e -                                            oppure product
+//   product     * e /                                            oppure atom
+//   atom        costanti, ID, call, "(" expr ")"
+//
+// Da saper spiegare all'orale:
+//  - ricorsione a SINISTRA (sum "+" product) = associativita' a sinistra: 1-2-3 = (1-2)-3
+//  - in comparison ai due lati c'e' "sum", non "comparison": cosi' a < b < c
+//    non si puo' derivare (confronti non concatenabili) senza scrivere codice.
+//  - a destra di |> c'e' "call", non "atom": x |> f e' un errore di sintassi.
+
+// GIA' FATTO: per ora expr e' solo una somma.
+// TODO 5: scrivete if_expr, pipe, or_expr, and_expr, not_expr, comparison
+//         e fate puntare expr al livello piu' basso.
+?expr: sum
+
+// GIA' FATTO (stessa regola della calcolatrice delle slide).
+?sum: sum "+" product -> add
+    | sum "-" product -> sub
+    | product
+
+// TODO 6: aggiungete * e / (alias mul, div), stesso schema di sum.
+?product: atom
+
+// GIA' FATTO: interi, identificatori, parentesi.
+?atom: INTEGER_CONST -> int_lit
+     | ID            -> var
+     | "(" expr ")"
+// TODO 7: REAL_CONST -> real_lit, STRING_CONST -> string_lit,
+//         "true" -> true_lit, "false" -> false_lit, call
+//         e la regola  call: ID "(" [args] ")"   con   args: expr ("," expr)*
+
+// ---------------------------------------------------------------------
+// TOKEN
+// ---------------------------------------------------------------------
+// Identificatore: inizia con una lettera, poi lettere, cifre o _
+ID: /[a-zA-Z][a-zA-Z0-9_]*/
+INTEGER_CONST: /[0-9]+/
+// TODO 8: REAL_CONST (cifre . cifre)  e  STRING_CONST (testo tra doppi apici, su una riga)
+
+// Spazi, tab e a capo si ignorano.
+%ignore /\s+/
+// TODO 9: ignorate anche i commenti: da # fino a fine riga.
+
+// ---------------------------------------------------------------------
+// FATTO QUANDO (verifica della fase 3):
+//  - examples/valid/*.arrow vengono tutti accettati;
+//  - ogni file in examples/invalid/sintassi_*.arrow viene rifiutato;
+//  - examples/invalid/semantica_*.arrow vengono ACCETTATI (li rifiuta semantic.py).
+// Esercizi per l'orale (su una copia): aggiungere % come *, dare a |> precedenza
+// piu' alta di +, aggiungere il meno unario.
+// ---------------------------------------------------------------------

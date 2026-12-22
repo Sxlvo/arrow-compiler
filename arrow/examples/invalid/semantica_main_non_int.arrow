@@ -1,0 +1,2 @@
+fn passes(score: int): bool = score >= 18
+fn main(): int = 5 |> passes()
