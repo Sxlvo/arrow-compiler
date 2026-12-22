@@ -37,6 +37,12 @@ Già adesso il compilatore funziona da capo a fondo per `fn main(): int = 10 + 5
 testo .arrow → parser.py → AST → semantic.py → AST con i tipi → codegen.py → LLVM IR → JIT
 ```
 
+## Come lavoriamo su GitHub
+
+- Il lavoro è diviso in [milestone](https://github.com/Sxlvo/arrow-compiler/milestones), una per fase, e in [issue](https://github.com/Sxlvo/arrow-compiler/issues), una per gruppo di `TODO`.
+- Per ogni issue: un branch (es. `grammatica-parametri`), commit piccoli, una pull request che l'altro rivede prima del merge. Nel messaggio della pull request scrivete `Closes #N`.
+- A ogni push GitHub Actions esegue i test (`.github/workflows/test.yml`).
+
 ## Regola di lavoro
 
 Il codice lo scriviamo noi. L'IA spiega, prepara lo scheletro con piccole parti commentate e rivede il nostro codice.
