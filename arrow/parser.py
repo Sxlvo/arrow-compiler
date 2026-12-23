@@ -13,7 +13,7 @@
 
 import os
 from lark import Lark, Transformer
-from ast_nodes import Assign, BinaryOp, Function, IntLiteral, Let, Name, Print, Program, Return, While
+from ast_nodes import Assign, BinaryOp, Function, IntLiteral, Let, Name, Print, Program, Return, While, If, Param
 
 
 class ToAST(Transformer):
@@ -42,7 +42,14 @@ class ToAST(Transformer):
     def block(self, c):
         return c                                # c = lista di istruzioni
 
-    # TODO: params e param (-> Param).
+    # ---------- parametri ----------
+    def params(self, c):
+        return c                                # c = lista di Param
+
+    def param(self, c):
+        name, param_type = c
+        return Param(str(name), param_type, line=name.line)
+    
 
     # ---------- tipi ----------
 
@@ -80,10 +87,14 @@ class ToAST(Transformer):
         value = c[0]
         return Return(value, line=value.line)
 
-    # TODO: if_stmt. I figli arrivano cosi':
-    #   [cond, blocco, cond2, blocco2, ..., blocco_else oppure None]
-    # Suggerimento: partite dalla fine e costruite gli If dall'ultimo al primo,
-    # mettendo ogni If nell'else_body di quello precedente.
+    def if_stmt(self, c):
+        else_body = c[-1] if c[-1] is not None else []
+        for i in range(len(c) - 3, -1, -2):
+            condition = c[i]
+            then_body = c[i + 1]
+            else_body = [If(condition, then_body, else_body, line=condition.line)]
+        return else_body[0]
+
 
     # ---------- espressioni ----------
 

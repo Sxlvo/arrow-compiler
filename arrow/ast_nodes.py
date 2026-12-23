@@ -31,7 +31,11 @@ class Function:
     line: int = 0
 
 
-# TODO: Param con campi name, param_type, line
+@dataclass
+class Param:
+    name: str
+    param_type: str
+    line: int = 0
 
 
 # ---------------- Istruzioni ----------------
@@ -70,10 +74,12 @@ class Print:
     line: int = 0
 
 
-# TODO: If(condition, then_body, else_body, line: int = 0)
-#        then_body e else_body sono liste di istruzioni (else_body vuota se manca).
-#        Non serve una classe per elseif: parser.py trasforma
-#        "if a {..} elseif b {..} else {..}" in If(a, [..], [If(b, [..], [..])]).
+@dataclass
+class If:
+    condition: object
+    then_body: list
+    else_body: list
+    line: int = 0
 
 
 # ---------------- Espressioni ----------------
