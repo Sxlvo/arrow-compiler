@@ -2,19 +2,21 @@
 
 import os
 from lark import Lark, Transformer, v_args
-from ast_nodes import Assign, BinaryOp, Function, IntLiteral, Let, Name, Print, Program, Return, While, If, IfExpr, Param, RealLiteral, StringLiteral, BoolLiteral, UnaryOp, Call
+from ast_nodes import (
+    Program, Function, Param,
+    Let, Assign, If, While, Print, Return,
+    IntLiteral, RealLiteral, StringLiteral, BoolLiteral,
+    Name, BinaryOp, UnaryOp, IfExpr, Call,
+)
 
 
 class ToAST(Transformer):
-    # Ogni metodo riceve "c", la lista dei figli GIA' trasformati.
-    # Le parole fisse ("fn", "(", "+", ...) non compaiono in c: Lark le scarta.
-    # I token (ID, INTEGER_CONST, ...) arrivano come oggetti Token:
-    # str(token) da' il testo, token.line la riga.
+    # c e' la lista dei figli gia' trasformati; le parole fisse non ci sono.
 
     # ---------- programma e funzioni ----------
 
     def start(self, c):
-        return Program(c)                       # c = lista di Function
+        return Program(c)
 
     def short_function(self, c):
         name, params, return_type, expr = c
@@ -29,16 +31,16 @@ class ToAST(Transformer):
         return Function(str(name), params, return_type, block, line=name.line)
 
     def block(self, c):
-        return c                                # c = lista di istruzioni
+        return c
 
     # ---------- parametri ----------
+
     def params(self, c):
-        return c                                # c = lista di Param
+        return c
 
     def param(self, c):
         name, param_type = c
         return Param(str(name), param_type, line=name.line)
-    
 
     # ---------- tipi ----------
 
@@ -84,7 +86,6 @@ class ToAST(Transformer):
             else_body = [If(condition, then_body, else_body, line=condition.line)]
         return else_body[0]
 
-
     # ---------- espressioni ----------
 
     def int_lit(self, c):
@@ -104,7 +105,7 @@ class ToAST(Transformer):
 
     def div(self, c):
         return BinaryOp("/", c[0], c[1], line=c[0].line)
-    
+
     def lt(self, c):
         return BinaryOp("<", c[0], c[1], line=c[0].line)
 
@@ -150,7 +151,6 @@ class ToAST(Transformer):
     def false_lit(self, meta, c):
         return BoolLiteral(False, line=meta.line)
 
-
     def call(self, c):
         name, args = c
         if args is None:
@@ -158,7 +158,7 @@ class ToAST(Transformer):
         return Call(str(name), args, line=name.line)
 
     def args(self, c):
-        return c                                # c = lista di espressioni
+        return c
 
     def pipe(self, c):
         value, call = c
@@ -166,7 +166,6 @@ class ToAST(Transformer):
         return call
 
 
-# Il parser si crea una volta sola, all'import del modulo.
 _grammar_path = os.path.join(os.path.dirname(__file__), "grammar.lark")
 _lark_parser = Lark(open(_grammar_path).read(), parser="lalr", propagate_positions=True)
 
