@@ -28,21 +28,36 @@ class ToAST(Transformer):
         return Program(c)                       # c = lista di Function
 
     def short_function(self, c):
-        # c = [ID, parametri, tipo, espressione]   (parametri = None se non ce ne sono)
         name, params, return_type, expr = c
         if params is None:
             params = []
         return Function(str(name), params, return_type, [Return(expr, line=name.line)], line=name.line)
 
-    # TODO: block_function e block (forma a blocco), params e param (-> Param).
-    # Attenzione: [params] quando manca produce None, non una lista vuota.
+    def block_function(self, c):
+        # c = [ID, parametri, tipo, blocco]   (parametri = None se non ce ne sono)
+        name, params, return_type, block = c
+        if params is None:
+            params = []
+        return Function(str(name), params, return_type, block, line=name.line)
 
-    # ---------- tipi (GIA' FATTO int) ----------
+    def block(self, c):
+        return c  # c = lista di stmt
+
+    # TODO: params e param (-> Param).
+
+    # ---------- tipi ----------
 
     def int_type(self, c):
         return "int"
 
-    # TODO: real_type, bool_type, string_type
+    def real_type(self, c):
+        return "real"
+
+    def bool_type(self, c):
+        return "bool"
+
+    def string_type(self, c):
+        return "string"
 
     # ---------- istruzioni ----------
     # TODO: let_stmt, assign_stmt, while_stmt, print_stmt, return_stmt
