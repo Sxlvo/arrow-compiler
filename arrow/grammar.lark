@@ -1,21 +1,7 @@
-// =====================================================================
 // grammar.lark - Grammatica del linguaggio Arrow
 // Specifica: specifiche/proposta_arrow_v2.pdf, sezioni "Lessico" e "Sintassi"
-//
-// Per provarla:  python prova_grammatica.py examples/valid/minimo.arrow
-//
-// COME SI LEGGE (ripasso Lark, slide 07_lark_sintattica_transformer.pdf):
-//   MAIUSCOLO = token (lexer)     minuscolo = regola (parser)
-//   "fn"      = parola fissa: Lark le da' priorita' su ID
-//   -> nome   = alias: diventa il nome del metodo nel Transformer (parser.py)
-//   ?regola   = se ha un solo figlio, il nodo sparisce dall'albero
-//   [x] opzionale (se manca: None)   x* zero o piu'   x+ uno o piu'
-//
-// I nomi degli alias qui sotto li usa parser.py: se ne cambiate uno,
-// cambiate anche il metodo con lo stesso nome nel Transformer.
-// =====================================================================
+// Per provarla: python prova_grammatica.py examples/valid/minimo.arrow
 
-// Un programma e' una o piu' funzioni.
 start: function+
 
 // ---------------------------------------------------------------------
@@ -23,6 +9,7 @@ start: function+
 // ---------------------------------------------------------------------
 function: "fn" ID "(" [params] ")" ":" type "=" expr -> short_function
         | "fn" ID "(" [params] ")" ":" type block    -> block_function
+
 params: param ("," param)*
 param: ID ":" type
 
@@ -44,60 +31,60 @@ block: "{" stmt* "}"
      | "return" expr ";"                                     -> return_stmt
 
 // ---------------------------------------------------------------------
-// ESPRESSIONI: una regola per livello di precedenza
+// ESPRESSIONI (dalla precedenza piu' bassa alla piu' alta)
 // ---------------------------------------------------------------------
-// Scala completa (dalla precedenza piu' bassa alla piu' alta):
-//   expr        "if" expr "then" expr "else" expr  -> if_expr    oppure pipe
-//   pipe        pipe "|>" call  -> pipe                          oppure or_expr
-//   or_expr     or_expr "or" and_expr    -> or_op                oppure and_expr
-//   and_expr    and_expr "and" not_expr  -> and_op               oppure not_expr
-//   not_expr    "not" not_expr           -> not_op               oppure comparison
-//   comparison  sum "<" sum -> lt  (e <= > >= == != : le gt ge eq ne)  oppure sum
-//   sum         + e -                                            oppure product
-//   product     * e /                                            oppure atom
-//   atom        costanti, ID, call, "(" expr ")"
-//
-// Da saper spiegare all'orale:
-//  - ricorsione a SINISTRA (sum "+" product) = associativita' a sinistra: 1-2-3 = (1-2)-3
-//  - in comparison ai due lati c'e' "sum", non "comparison": cosi' a < b < c
-//    non si puo' derivare (confronti non concatenabili) senza scrivere codice.
-//  - a destra di |> c'e' "call", non "atom": x |> f e' un errore di sintassi.
+?expr: if_expr
 
-// TODO 5: scrivete if_expr, pipe, or_expr, and_expr, not_expr, comparison
-//         e fate puntare expr al livello piu' basso.
-?expr: sum
+?if_expr: "if" expr "then" expr "else" expr -> if_expr
+        | pipe
+
+?pipe: pipe "|>" call -> pipe
+     | or_expr
+
+?or_expr: or_expr "or" and_expr -> or_op
+        | and_expr
+
+?and_expr: and_expr "and" not_expr -> and_op
+         | not_expr
+
+?not_expr: "not" not_expr -> not_op
+         | comparison
+
+?comparison: sum "<" sum  -> lt
+           | sum "<=" sum -> le
+           | sum ">" sum  -> gt
+           | sum ">=" sum -> ge
+           | sum "==" sum -> eq
+           | sum "!=" sum -> ne
+           | sum
 
 ?sum: sum "+" product -> add
     | sum "-" product -> sub
     | product
 
-// TODO 6: aggiungete * e / (alias mul, div), stesso schema di sum.
-?product: atom
+?product: product "*" atom -> mul
+        | product "/" atom -> div
+        | atom
 
 ?atom: INTEGER_CONST -> int_lit
+     | REAL_CONST    -> real_lit
+     | STRING_CONST  -> string_lit
+     | "true"        -> true_lit
+     | "false"       -> false_lit
      | ID            -> var
+     | call
      | "(" expr ")"
-// TODO 7: REAL_CONST -> real_lit, STRING_CONST -> string_lit,
-//         "true" -> true_lit, "false" -> false_lit, call
-//         e la regola  call: ID "(" [args] ")"   con   args: expr ("," expr)*
+
+call: ID "(" [args] ")"
+args: expr ("," expr)*
 
 // ---------------------------------------------------------------------
 // TOKEN
 // ---------------------------------------------------------------------
-// Identificatore: inizia con una lettera, poi lettere, cifre o _
 ID: /[a-zA-Z][a-zA-Z0-9_]*/
 INTEGER_CONST: /[0-9]+/
-// TODO 8: REAL_CONST (cifre . cifre)  e  STRING_CONST (testo tra doppi apici, su una riga)
+REAL_CONST: /[0-9]+\.[0-9]+/
+STRING_CONST: /"[^"\n]*"/
 
-// Spazi, tab e a capo si ignorano.
 %ignore /\s+/
-// TODO 9: ignorate anche i commenti: da # fino a fine riga.
-
-// ---------------------------------------------------------------------
-// FATTO QUANDO (verifica della fase 3):
-//  - examples/valid/*.arrow vengono tutti accettati;
-//  - ogni file in examples/invalid/sintassi_*.arrow viene rifiutato;
-//  - examples/invalid/semantica_*.arrow vengono ACCETTATI (li rifiuta semantic.py).
-// Esercizi per l'orale (su una copia): aggiungere % come *, dare a |> precedenza
-// piu' alta di +, aggiungere il meno unario.
-// ---------------------------------------------------------------------
+%ignore /#[^\n]*/
