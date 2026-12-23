@@ -28,9 +28,11 @@ class ToAST(Transformer):
         return Program(c)                       # c = lista di Function
 
     def short_function(self, c):
-        # c = [ID, tipo, espressione]   (TODO 1 della grammatica: arrivera' anche params)
-        name, return_type, expr = c
-        return Function(str(name), [], return_type, [Return(expr, line=name.line)], line=name.line)
+        # c = [ID, parametri, tipo, espressione]   (parametri = None se non ce ne sono)
+        name, params, return_type, expr = c
+        if params is None:
+            params = []
+        return Function(str(name), params, return_type, [Return(expr, line=name.line)], line=name.line)
 
     # TODO: block_function e block (forma a blocco), params e param (-> Param).
     # Attenzione: [params] quando manca produce None, non una lista vuota.

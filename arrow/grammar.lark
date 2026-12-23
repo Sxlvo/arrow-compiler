@@ -23,14 +23,12 @@ start: function+
 // ---------------------------------------------------------------------
 // FUNZIONI
 // ---------------------------------------------------------------------
-// GIA' FATTO: solo la forma breve e SENZA parametri.
-function: "fn" ID "(" ")" ":" type "=" expr -> short_function
+// FATTO (TODO 1): forma breve, con parametri facoltativi.
+// Se le parentesi sono vuote, al posto di params arriva None (vedi parser.py).
+function: "fn" ID "(" [params] ")" ":" type "=" expr -> short_function
+params: param ("," param)*
+param: ID ":" type
 
-// TODO 1 (parametri): sostituite "(" ")" con "(" [params] ")" e scrivete
-//   params: param ("," param)*
-//   param:  ...                  (es. x: int)
-// Poi aggiornate il metodo short_function in parser.py (riceve un figlio in piu').
-//
 // TODO 2 (forma a blocco): aggiungete una seconda alternativa a function,
 //   fn nome(parametri): tipo { istruzioni }        con alias -> block_function
 //   e la regola  block: "{" stmt* "}"
