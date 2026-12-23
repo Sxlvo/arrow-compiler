@@ -15,7 +15,7 @@
 from dataclasses import dataclass
 
 
-# ---------------- Programma e funzioni (GIA' FATTO) ----------------
+# ---------------- Programma e funzioni ----------------
 
 @dataclass
 class Program:
@@ -37,39 +37,63 @@ class Function:
 # ---------------- Istruzioni ----------------
 
 @dataclass
-class Return:                  # GIA' FATTO
+class Return:
     value: object              # l'espressione restituita
     line: int = 0
 
-# TODO: scrivete queste classi, con "line: int = 0" come ultimo campo:
-#   Let(name, var_type, value)        let x: int = e;
-#   Assign(name, value)               x = e;
-#   If(condition, then_body, else_body)
+
+@dataclass
+class Let:
+    name: str
+    var_type: str
+    value: object
+    line: int = 0
+
+
+@dataclass
+class Assign:
+    name: str
+    value: object
+    line: int = 0
+
+
+@dataclass
+class While:
+    condition: object
+    body: list
+    line: int = 0
+
+
+@dataclass
+class Print:
+    value: object
+    line: int = 0
+
+
+# TODO: If(condition, then_body, else_body, line: int = 0)
 #        then_body e else_body sono liste di istruzioni (else_body vuota se manca).
 #        Non serve una classe per elseif: parser.py trasforma
 #        "if a {..} elseif b {..} else {..}" in If(a, [..], [If(b, [..], [..])]).
-#   While(condition, body)
-#   Print(value)
 
 
 # ---------------- Espressioni ----------------
 
 @dataclass
-class IntLiteral:              # GIA' FATTO
+class IntLiteral:
     value: int
     type: str = None
     line: int = 0
 
 
 @dataclass
-class Name:                    # GIA' FATTO: uso di una variabile o di un parametro
+class Name:                    # uso di una variabile o di un parametro
     name: str
     type: str = None
     line: int = 0
 
 
 @dataclass
-class BinaryOp:                # GIA' FATTO: tutti gli operatori a due operandi
+class BinaryOp:                # tutti gli operatori a due operandi
     op: str                    # "+", "-", "*", "/", "<", "==", "and", ...
     left: object
     right: object

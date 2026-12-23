@@ -2,9 +2,7 @@
 // grammar.lark - Grammatica del linguaggio Arrow
 // Specifica: specifiche/proposta_arrow_v2.pdf, sezioni "Lessico" e "Sintassi"
 //
-// GIA' FATTO: un pezzo minimo che funziona, cioe' programmi come
-//     fn main(): int = 1 + 2 - 3
-// Provatelo subito:  python prova_grammatica.py examples/valid/minimo.arrow
+// Per provarla:  python prova_grammatica.py examples/valid/minimo.arrow
 //
 // COME SI LEGGE (ripasso Lark, slide 07_lark_sintattica_transformer.pdf):
 //   MAIUSCOLO = token (lexer)     minuscolo = regola (parser)
@@ -27,8 +25,6 @@ function: "fn" ID "(" [params] ")" ":" type "=" expr -> short_function
         | "fn" ID "(" [params] ")" ":" type block    -> block_function
 params: param ("," param)*
 param: ID ":" type
-block: "{" stmt* "}"
-?stmt: "return" expr ";" -> return_stmt
 
 type: "int"    -> int_type
     | "real"   -> real_type
@@ -36,15 +32,16 @@ type: "int"    -> int_type
     | "string" -> string_type
 
 // ---------------------------------------------------------------------
-// ISTRUZIONI (TODO 4)
+// ISTRUZIONI
 // ---------------------------------------------------------------------
-// Una regola ?stmt con un'alternativa e un alias per ogni istruzione:
-//   let x: T = e;            -> let_stmt
-//   x = e;                   -> assign_stmt
-//   if e {..} elseif e {..} else {..}   -> if_stmt
-//        (elseif ripetibile: ( "elseif" expr block )*  ;  else facoltativo: [ "else" block ])
-//   while e {..}             -> while_stmt
-//   print(e);                -> print_stmt
+block: "{" stmt* "}"
+
+?stmt: "let" ID ":" type "=" expr ";"                        -> let_stmt
+     | ID "=" expr ";"                                       -> assign_stmt
+     | "if" expr block ("elseif" expr block)* ["else" block] -> if_stmt
+     | "while" expr block                                    -> while_stmt
+     | "print" "(" expr ")" ";"                              -> print_stmt
+     | "return" expr ";"                                     -> return_stmt
 
 // ---------------------------------------------------------------------
 // ESPRESSIONI: una regola per livello di precedenza
@@ -66,12 +63,10 @@ type: "int"    -> int_type
 //    non si puo' derivare (confronti non concatenabili) senza scrivere codice.
 //  - a destra di |> c'e' "call", non "atom": x |> f e' un errore di sintassi.
 
-// GIA' FATTO: per ora expr e' solo una somma.
 // TODO 5: scrivete if_expr, pipe, or_expr, and_expr, not_expr, comparison
 //         e fate puntare expr al livello piu' basso.
 ?expr: sum
 
-// GIA' FATTO (stessa regola della calcolatrice delle slide).
 ?sum: sum "+" product -> add
     | sum "-" product -> sub
     | product
@@ -79,7 +74,6 @@ type: "int"    -> int_type
 // TODO 6: aggiungete * e / (alias mul, div), stesso schema di sum.
 ?product: atom
 
-// GIA' FATTO: interi, identificatori, parentesi.
 ?atom: INTEGER_CONST -> int_lit
      | ID            -> var
      | "(" expr ")"

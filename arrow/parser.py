@@ -13,7 +13,7 @@
 
 import os
 from lark import Lark, Transformer
-from ast_nodes import Program, Function, Return, IntLiteral, Name, BinaryOp
+from ast_nodes import Assign, BinaryOp, Function, IntLiteral, Let, Name, Print, Program, Return, While
 
 
 class ToAST(Transformer):
@@ -22,7 +22,7 @@ class ToAST(Transformer):
     # I token (ID, INTEGER_CONST, ...) arrivano come oggetti Token:
     # str(token) da' il testo, token.line la riga.
 
-    # ---------- programma e funzioni (GIA' FATTO) ----------
+    # ---------- programma e funzioni ----------
 
     def start(self, c):
         return Program(c)                       # c = lista di Function
@@ -34,14 +34,13 @@ class ToAST(Transformer):
         return Function(str(name), params, return_type, [Return(expr, line=name.line)], line=name.line)
 
     def block_function(self, c):
-        # c = [ID, parametri, tipo, blocco]   (parametri = None se non ce ne sono)
         name, params, return_type, block = c
         if params is None:
             params = []
         return Function(str(name), params, return_type, block, line=name.line)
 
     def block(self, c):
-        return c  # c = lista di stmt
+        return c                                # c = lista di istruzioni
 
     # TODO: params e param (-> Param).
 
@@ -60,7 +59,27 @@ class ToAST(Transformer):
         return "string"
 
     # ---------- istruzioni ----------
-    # TODO: let_stmt, assign_stmt, while_stmt, print_stmt, return_stmt
+
+    def let_stmt(self, c):
+        name, var_type, value = c
+        return Let(str(name), var_type, value, line=name.line)
+
+    def assign_stmt(self, c):
+        name, value = c
+        return Assign(str(name), value, line=name.line)
+
+    def while_stmt(self, c):
+        condition, body = c
+        return While(condition, body, line=condition.line)
+
+    def print_stmt(self, c):
+        value = c[0]
+        return Print(value, line=value.line)
+
+    def return_stmt(self, c):
+        value = c[0]
+        return Return(value, line=value.line)
+
     # TODO: if_stmt. I figli arrivano cosi':
     #   [cond, blocco, cond2, blocco2, ..., blocco_else oppure None]
     # Suggerimento: partite dalla fine e costruite gli If dall'ultimo al primo,
@@ -68,16 +87,16 @@ class ToAST(Transformer):
 
     # ---------- espressioni ----------
 
-    def int_lit(self, c):                       # GIA' FATTO
+    def int_lit(self, c):
         return IntLiteral(int(c[0]), line=c[0].line)
 
-    def var(self, c):                           # GIA' FATTO
+    def var(self, c):
         return Name(str(c[0]), line=c[0].line)
 
-    def add(self, c):                           # GIA' FATTO
+    def add(self, c):
         return BinaryOp("+", c[0], c[1], line=c[0].line)
 
-    def sub(self, c):                           # GIA' FATTO
+    def sub(self, c):
         return BinaryOp("-", c[0], c[1], line=c[0].line)
 
     # TODO: mul, div, lt, le, gt, ge, eq, ne, and_op, or_op (tutti BinaryOp),
