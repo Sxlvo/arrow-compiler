@@ -26,6 +26,12 @@ Regola di lavoro: il codice lo scriviamo noi; l'IA spiega, propone schemi e picc
 - Verificato da noi: _..._
 - Imparato: _..._
 
+**23/12 · Confronto con le slide e con Toy2, tipi più semplici**
+- IA: confronto di codice e proposta con slide e Toy2; ha segnalato due punti imprecisi nella proposta e un commento sbagliato in `codegen.py`, poi ha aggiornato proposta, commenti, esempi e issue.
+- Decisione nostra: `int` e `real` non sono compatibili, nessuna conversione automatica (cambia la scelta del 22/12).
+- Verificato da noi: _..._
+- Imparato: _..._
+
 ## Appunti per la relazione finale
 
 - Vantaggi: _..._

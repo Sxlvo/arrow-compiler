@@ -48,7 +48,7 @@ testo .arrow → parser.py → AST → semantic.py → AST con i tipi → codege
 | `grammar.lark` | sezioni FUNZIONI e ISTRUZIONI | sezioni ESPRESSIONI e TOKEN |
 | `ast_nodes.py` | programma e istruzioni | espressioni |
 | `parser.py` | funzioni, tipi, istruzioni, `elseif` | espressioni, pipeline |
-| `semantic.py` | scope, funzioni, `main`, istruzioni | espressioni, `compatible`, chiamate |
+| `semantic.py` | scope, funzioni, `main`, istruzioni | espressioni, chiamate |
 | `codegen.py` | variabili, `return`, `if`, `while`, `print` | operatori, `if` espressione, chiamate |
 | `tests/test_arrow.py` | programmi validi | programmi errati |
 

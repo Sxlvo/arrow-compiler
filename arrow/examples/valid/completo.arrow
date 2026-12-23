@@ -26,7 +26,7 @@ fn main(): int {
     print(value);
     print(grade(20));
     if (value |> passes()) and not (value == 0) {
-        let half: real = value / 8.0;   # int convertito in real
+        let half: real = 25.0 / 2.0;
         print(half);
     }
     return value;

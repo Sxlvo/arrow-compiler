@@ -64,17 +64,16 @@ class SemanticChecker:
 
     # ---------- istruzioni ----------
 
-    def visit_Return(self, node):               # GIA' FATTO (solo tipi uguali)
+    def visit_Return(self, node):               # GIA' FATTO
         value_type = self.visit(node.value)
         expected = self.current_function.return_type
-        # TODO: accettare anche int dove serve real (scrivete una funzione
-        #       compatible(actual, expected) e usatela anche per let, assegnazione
-        #       e argomenti delle chiamate).
         if value_type != expected:
             raise SemanticError(f"return di tipo {value_type}, la funzione restituisce {expected}", node.line)
 
     # TODO: visit_Let, visit_Assign, visit_If, visit_While, visit_Print
     #       (If e While aprono un nuovo scope per ogni blocco).
+    #       int e real non si mescolano: in let e assegnazione il tipo del valore
+    #       deve essere uguale a quello della variabile, come in visit_Return.
 
     # ---------- espressioni: ogni visit_ restituisce il tipo e lo salva in node.type ----------
 
@@ -93,14 +92,14 @@ class SemanticChecker:
             if left == "int" and right == "int":
                 node.type = "int"
                 return node.type
-            # TODO: tabella di compatibilita' int/real del PDF (int,real -> real ...)
+            # TODO: real con real -> real (int con real e' un errore).
             raise SemanticError(f"'{node.op}' non si applica a {left} e {right}", node.line)
         # TODO: * /, confronti (-> bool), == !=, and / or
         raise SemanticError(f"operatore '{node.op}' non ancora gestito", node.line)
 
     # TODO: visit_RealLiteral, visit_StringLiteral, visit_BoolLiteral,
     #       visit_UnaryOp, visit_IfExpr, visit_Call
-    #       (Call: funzione gia' definita? numero di argomenti? tipi compatibili?)
+    #       (Call: funzione gia' definita? numero di argomenti? stessi tipi dei parametri?)
 
 
 def check_program(program):

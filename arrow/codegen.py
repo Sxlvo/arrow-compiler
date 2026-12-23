@@ -33,7 +33,7 @@ class CodeGenerator:
     # ---------- programma e funzioni ----------
 
     def visit_Program(self, node):              # GIA' FATTO
-        # TODO: dichiarare printf (serve per print), vedi le slide su llvmlite:
+        # TODO: dichiarare printf (serve per print; non e' nelle slide):
         #   ir.Function(self.module, ir.FunctionType(i32, [i8*], var_arg=True), "printf")
         for function in node.functions:
             self.visit(function)
@@ -58,7 +58,6 @@ class CodeGenerator:
 
     def visit_Return(self, node):               # GIA' FATTO
         value = self.visit(node.value)
-        # TODO: se la funzione restituisce real e value e' int, convertire con sitofp.
         self.builder.ret(value)
 
     # TODO: visit_Let     (alloca + store, e aggiungere allo scope)
@@ -81,8 +80,8 @@ class CodeGenerator:
             return self.builder.add(left, right)
         if node.type == "int" and node.op == "-":
             return self.builder.sub(left, right)
-        # TODO: mul, sdiv (int); fadd fsub fmul fdiv (real, con sitofp se un
-        #       operando e' int); icmp_signed / fcmp_ordered per i confronti;
+        # TODO: mul, sdiv (int); fadd fsub fmul fdiv (real);
+        #       icmp_signed / fcmp_ordered per i confronti;
         #       and_ / or_ per i booleani.
         raise NotImplementedError(node.op)
 
