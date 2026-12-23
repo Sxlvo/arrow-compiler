@@ -1,19 +1,8 @@
-# parser.py - Dal testo del programma all'AST.
-#
-# Due passi, come nelle slide (09_kaleidoscope_ast.pdf, "Kaleidoscope con Lark"):
-#   1. Lark legge grammar.lark e costruisce l'albero di parsing (Tree generico);
-#   2. il Transformer ToAST lo visita dal basso verso l'alto e sostituisce ogni
-#      nodo con il valore restituito dal metodo che ha lo stesso nome
-#      dell'alias (add, int_lit, ...). Il risultato e' il nostro AST (ast_nodes.py).
-#
-# Qui facciamo anche le due trasformazioni "di comodo" (fase 6):
-#   - pipeline:  e |> f(a, b)                 diventa  Call("f", [e, a, b])
-#   - elseif:    if a {X} elseif b {Y} else {Z} diventa  If(a, X, [If(b, Y, Z)])
-# Cosi' semantic.py e codegen.py non devono sapere nulla di |> e di elseif.
+# parser.py - Dal testo del programma all'AST: Lark crea l'albero, ToAST lo trasforma nei nodi di ast_nodes.py.
 
 import os
-from lark import Lark, Transformer
-from ast_nodes import Assign, BinaryOp, Function, IntLiteral, Let, Name, Print, Program, Return, While, If, Param
+from lark import Lark, Transformer, v_args
+from ast_nodes import Assign, BinaryOp, Function, IntLiteral, Let, Name, Print, Program, Return, While, If, IfExpr, Param, RealLiteral, StringLiteral, BoolLiteral, UnaryOp, Call
 
 
 class ToAST(Transformer):
@@ -110,16 +99,74 @@ class ToAST(Transformer):
     def sub(self, c):
         return BinaryOp("-", c[0], c[1], line=c[0].line)
 
-    # TODO: mul, div, lt, le, gt, ge, eq, ne, and_op, or_op (tutti BinaryOp),
-    #       not_op (UnaryOp), if_expr (IfExpr), real_lit, string_lit
-    #       (togliete i doppi apici), true_lit, false_lit, call, args.
-    # TODO (fase 6): pipe. c = [valore_a_sinistra, Call]
-    #       -> restituite una Call con valore_a_sinistra come PRIMO argomento.
-    #       (Esercizio d'esame tipico: metterlo come ULTIMO argomento.)
+    def mul(self, c):
+        return BinaryOp("*", c[0], c[1], line=c[0].line)
+
+    def div(self, c):
+        return BinaryOp("/", c[0], c[1], line=c[0].line)
+    
+    def lt(self, c):
+        return BinaryOp("<", c[0], c[1], line=c[0].line)
+
+    def le(self, c):
+        return BinaryOp("<=", c[0], c[1], line=c[0].line)
+
+    def gt(self, c):
+        return BinaryOp(">", c[0], c[1], line=c[0].line)
+
+    def ge(self, c):
+        return BinaryOp(">=", c[0], c[1], line=c[0].line)
+
+    def eq(self, c):
+        return BinaryOp("==", c[0], c[1], line=c[0].line)
+
+    def ne(self, c):
+        return BinaryOp("!=", c[0], c[1], line=c[0].line)
+
+    def and_op(self, c):
+        return BinaryOp("and", c[0], c[1], line=c[0].line)
+
+    def or_op(self, c):
+        return BinaryOp("or", c[0], c[1], line=c[0].line)
+
+    def not_op(self, c):
+        return UnaryOp("not", c[0], line=c[0].line)
+
+    def if_expr(self, c):
+        condition, then_expr, else_expr = c
+        return IfExpr(condition, then_expr, else_expr, line=condition.line)
+
+    def real_lit(self, c):
+        return RealLiteral(float(c[0]), line=c[0].line)
+
+    def string_lit(self, c):
+        return StringLiteral(str(c[0])[1:-1], line=c[0].line)
+
+    @v_args(meta=True)
+    def true_lit(self, meta, c):
+        return BoolLiteral(True, line=meta.line)
+
+    @v_args(meta=True)
+    def false_lit(self, meta, c):
+        return BoolLiteral(False, line=meta.line)
+
+
+    def call(self, c):
+        name, args = c
+        if args is None:
+            args = []
+        return Call(str(name), args, line=name.line)
+
+    def args(self, c):
+        return c                                # c = lista di espressioni
+
+    def pipe(self, c):
+        value, call = c
+        call.args.insert(0, value)
+        return call
 
 
 # Il parser si crea una volta sola, all'import del modulo.
-# grammar.lark si cerca nella stessa cartella di questo file.
 _grammar_path = os.path.join(os.path.dirname(__file__), "grammar.lark")
 _lark_parser = Lark(open(_grammar_path).read(), parser="lalr", propagate_positions=True)
 

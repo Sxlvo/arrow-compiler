@@ -1,16 +1,5 @@
-# ast_nodes.py - I nodi dell'AST (albero sintattico astratto) di Arrow.
-#
-# Ogni costrutto del linguaggio ha una classe con campi dai nomi chiari
-# (node.left, non tree.children[0]). Come nell'esercizio 6 di
-# 07_lark_sintattica_transformer.pdf usiamo le dataclass: Python scrive da solo
-# __init__ e __repr__ (cosi' print(nodo) mostra tutto l'albero).
-#
-# Nessuna logica qui dentro: i nodi li crea parser.py, li controlla semantic.py,
-# li traduce codegen.py.
-#
-# Il campo "type" delle espressioni vale None dopo il parsing; semantic.py lo
-# riempie con "int", "real", "bool" o "string".
-# Il campo "line" serve per i messaggi di errore (lo riempie parser.py).
+# ast_nodes.py - I nodi dell'AST di Arrow. Li crea parser.py.
+# Il tipo definitivo ("type") lo scrive semantic.py; "line" serve per i messaggi di errore.
 
 from dataclasses import dataclass
 
@@ -87,15 +76,17 @@ class If:
 @dataclass
 class IntLiteral:
     value: int
-    type: str = None
+    type: str = "int"
     line: int = 0
 
 
 @dataclass
 class Name:                    # uso di una variabile o di un parametro
     name: str
-    type: str = None
+    type: str = "unknown"
     line: int = 0
+
+
 
 
 @dataclass
@@ -103,15 +94,52 @@ class BinaryOp:                # tutti gli operatori a due operandi
     op: str                    # "+", "-", "*", "/", "<", "==", "and", ...
     left: object
     right: object
-    type: str = None
+    type: str = "unknown"
     line: int = 0
 
-# TODO: scrivete queste classi (con "type: str = None" e "line: int = 0" in fondo):
-#   RealLiteral(value)       value e' un float
-#   StringLiteral(value)     value senza i doppi apici
-#   BoolLiteral(value)       value e' True o False
-#   UnaryOp(op, operand)     per "not"
-#   IfExpr(condition, then_expr, else_expr)
-#   Call(name, args)         args e' una lista di espressioni.
-#        Non serve una classe per la pipeline: parser.py trasforma
-#        "e |> f(a)" in Call("f", [e, a]).
+
+
+@dataclass
+class RealLiteral:
+    value: float
+    type: str = "real"
+    line: int = 0
+
+
+@dataclass
+class StringLiteral:
+    value: str
+    type: str = "string"
+    line: int = 0
+
+
+@dataclass
+class BoolLiteral:
+    value: bool
+    type: str = "bool"
+    line: int = 0
+
+
+@dataclass
+class UnaryOp:                 # tutti gli operatori a un operando
+    op: str                    # "not"
+    operand: object
+    type: str = "bool"
+    line: int = 0
+
+
+@dataclass
+class IfExpr:
+    condition: object
+    then_expr: object
+    else_expr: object
+    type: str = "unknown"
+    line: int = 0
+
+
+@dataclass
+class Call:
+    name: str
+    args: list                 # lista di espressioni
+    type: str = "unknown"
+    line: int = 0
