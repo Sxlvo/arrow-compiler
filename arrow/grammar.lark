@@ -32,6 +32,8 @@ block: "{" stmt* "}"
 
 // ---------------------------------------------------------------------
 // ESPRESSIONI (dalla precedenza piu' bassa alla piu' alta)
+// ?regola: se il nodo ha un solo figlio, nell'albero resta solo il figlio.
+// Non vale per le alternative con alias (->): il loro nodo resta sempre.
 // ---------------------------------------------------------------------
 ?expr: if_expr
 
