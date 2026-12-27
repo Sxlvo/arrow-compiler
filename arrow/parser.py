@@ -167,7 +167,7 @@ class ToAST(Transformer):
 
 
 _grammar_path = os.path.join(os.path.dirname(__file__), "grammar.lark")
-_lark_parser = Lark(open(_grammar_path).read(), parser="lalr", propagate_positions=True)
+_lark_parser = Lark(open(_grammar_path).read(), parser="lalr", propagate_positions=True, lexer="basic")
 
 
 def parse_program(text):

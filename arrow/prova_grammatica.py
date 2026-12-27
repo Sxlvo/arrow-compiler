@@ -5,7 +5,7 @@ import sys
 from lark import Lark
 
 grammatica = open("grammar.lark").read()      # legge le regole
-parser = Lark(grammatica, parser="lalr")      # crea il parser LALR(1)
+parser = Lark(grammatica, parser="lalr", lexer="basic")     # crea il parser LALR(1) 
 testo = open(sys.argv[1]).read()              # il programma da analizzare
 albero = parser.parse(testo)                  # errore di sintassi -> eccezione
 print(albero.pretty())                        # stampa l'albero indentato
