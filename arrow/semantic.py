@@ -26,6 +26,7 @@ class SemanticChecker:
         # Pila degli scope delle variabili: lista di dizionari nome -> tipo.
         # self.scopes[-1] e' lo scope corrente (il piu' interno).
         self.scopes = []
+        self.parameters = set()
         # La funzione che stiamo controllando (serve per il tipo dei return).
         self.current_function = None
 
@@ -42,11 +43,22 @@ class SemanticChecker:
             raise SemanticError(f"variabile {name} gia' dichiarata", line)
         self.scopes[-1][name] = var_type
 
-    def lookup(self, name, line):
+    def lookup(self, name, line, *, assigning=False):
         for scope in reversed(self.scopes):
-            if name in scope:
-                return scope[name]
+            var_type = scope.get(name)
+            if var_type is not None:
+                if assigning and scope is self.scopes[0] and name in self.parameters:
+                    raise SemanticError(f"non si puo' assegnare al parametro {name}", line)
+                return var_type
         raise SemanticError(f"variabile {name} non dichiarata", line)
+
+    def visit_block(self, body):
+        self.scopes.append({})
+        try:
+            for statement in body:
+                self.visit(statement)
+        finally:
+            self.scopes.pop()
 
     # ---------- programma e funzioni ----------
 
@@ -65,6 +77,7 @@ class SemanticChecker:
             raise SemanticError(f"funzione {node.name} gia' dichiarata", node.line)
         self.current_function = node
         self.scopes = [{}]                      # nuovo scope della funzione
+        self.parameters = {param.name for param in node.params}
         for param in node.params:
             self.declare(param.name, param.param_type, param.line)
         if not self.contains_return(node.body):
@@ -106,13 +119,31 @@ class SemanticChecker:
         if value_type != expected:
             raise SemanticError(f"return di tipo {value_type}, la funzione restituisce {expected}", node.line)
 
-    # TODO: visit_Let, visit_Assign, visit_If, visit_While, visit_Print
-    #       (If e While aprono un nuovo scope per ogni blocco:
-    #       self.scopes.append({}) / self.scopes.pop()).
-    #       I parametri non si possono assegnare (servira' sapere se un nome
-    #       e' un parametro: per esempio salvate i parametri in un set a parte).
-    #       int e real non si mescolano: in let e assegnazione il tipo del valore
-    #       deve essere uguale a quello della variabile, come in visit_Return.
+    def visit_Let(self, node):
+        value_type = self.visit(node.value)
+        if value_type != node.var_type:
+            raise SemanticError(f"inizializzazione di {node.name}: atteso {node.var_type}, trovato {value_type}", node.line)
+        self.declare(node.name, node.var_type, node.line)
+
+    def visit_Assign(self, node):
+        expected = self.lookup(node.name, node.line, assigning=True)
+        value_type = self.visit(node.value)
+        if value_type != expected:
+            raise SemanticError(f"assegnazione a {node.name}: atteso {expected}, trovato {value_type}", node.line)
+
+    def visit_If(self, node):
+        if self.visit(node.condition) != "bool":
+            raise SemanticError("la condizione di if deve essere bool", node.line)
+        self.visit_block(node.then_body)
+        self.visit_block(node.else_body)
+
+    def visit_While(self, node):
+        if self.visit(node.condition) != "bool":
+            raise SemanticError("la condizione di while deve essere bool", node.line)
+        self.visit_block(node.body)
+
+    def visit_Print(self, node):
+        self.visit(node.value)
 
     # ---------- espressioni: ogni visit_ restituisce il tipo e lo salva in node.type ----------
 
