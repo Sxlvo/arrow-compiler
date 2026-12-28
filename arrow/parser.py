@@ -141,8 +141,10 @@ class ToAST(Transformer):
         return RealLiteral(float(c[0]), line=c[0].line)
 
     def string_lit(self, c):
-        return StringLiteral(str(c[0])[1:-1], line=c[0].line)
+        return StringLiteral(str(c[0])[1:-1], line=c[0].line) #[1:-1] toglie le virgolette iniziale e finale, "ciao" -> ciao
 
+#   il valore lo ricaviamo dal nome del metodo, la riga la ricaviamo da meta, perché il nodo non ha figli a cui chiedere.
+#   @v_args(meta=True) significa che passa prima meta e poi c, meta è un oggetto che contiene informazioni sul nodo, come la riga e la colonna
     @v_args(meta=True)
     def true_lit(self, meta, c):
         return BoolLiteral(True, line=meta.line)
