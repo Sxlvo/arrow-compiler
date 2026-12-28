@@ -10,6 +10,7 @@
 #
 # Basta UNA visita: una funzione e' visibile solo dopo la sua definizione.
 
+from ast_nodes import If, Return, While
 
 
 class SemanticError(Exception):
@@ -28,50 +29,88 @@ class SemanticChecker:
         # La funzione che stiamo controllando (serve per il tipo dei return).
         self.current_function = None
 
-    # ---------- visitor con riflessione (GIA' FATTO) ----------
+    # ---------- visitor con riflessione ----------
 
     def visit(self, node):
         method = getattr(self, "visit_" + type(node).__name__)
         return method(node)
 
-    # ---------- scope (TODO) ----------
-    # Scrivete tre metodi piccoli:
-    #   declare(name, var_type, line): errore se name e' gia' in self.scopes[-1],
-    #       altrimenti lo aggiunge (azione B di Toy2);
-    #   lookup(name, line): cerca name dalla cima della pila verso il basso e
-    #       restituisce il tipo; se non c'e', "variabile non dichiarata" (azione C);
-    #   per aprire/chiudere un blocco: self.scopes.append({}) / self.scopes.pop()
-    # Ricordate: i parametri non si possono assegnare (servira' sapere se un nome
-    # e' un parametro: per esempio salvate i parametri in un set a parte).
+    # ---------- scope ----------
+
+    def declare(self, name, var_type, line):
+        if name in self.scopes[-1]:
+            raise SemanticError(f"variabile {name} gia' dichiarata", line)
+        self.scopes[-1][name] = var_type
+
+    def lookup(self, name, line):
+        for scope in reversed(self.scopes):
+            if name in scope:
+                return scope[name]
+        raise SemanticError(f"variabile {name} non dichiarata", line)
 
     # ---------- programma e funzioni ----------
 
-    def visit_Program(self, node):              # GIA' FATTO (manca il controllo di main)
+    def visit_Program(self, node):
         for function in node.functions:
             self.visit(function)
-        # TODO: errore se main manca, ha parametri o non restituisce int.
+        if "main" not in self.functions:
+            raise SemanticError("funzione main mancante", 0)
+        if self.functions["main"].params:
+            raise SemanticError("funzione main non deve avere parametri", 0)
+        if self.functions["main"].return_type != "int":
+            raise SemanticError("funzione main deve restituire un intero", 0)
 
-    def visit_Function(self, node):             # GIA' FATTO in parte
-        # TODO: errore se node.name e' gia' in self.functions.
+    def visit_Function(self, node):
+        if node.name in self.functions:
+            raise SemanticError(f"funzione {node.name} gia' dichiarata", node.line)
         self.current_function = node
         self.scopes = [{}]                      # nuovo scope della funzione
-        # TODO: dichiarare i parametri (errore se due hanno lo stesso nome).
+        for param in node.params:
+            self.declare(param.name, param.param_type, param.line)
+        if not self.contains_return(node.body):
+            raise SemanticError(f"funzione {node.name} non contiene return", node.line)
+        self.check_after_return(node.body)
         for statement in node.body:
             self.visit(statement)
-        # TODO: errore se il corpo non contiene nessun return (come Toy2);
-        #       errore se c'e' un'istruzione dopo un return nello stesso blocco.
         self.functions[node.name] = node        # visibile solo da ora in poi
+
+    def contains_return(self, body):
+        for statement in body:
+            if isinstance(statement, Return):
+                return True
+            if isinstance(statement, If):
+                if self.contains_return(statement.then_body) or self.contains_return(statement.else_body):
+                    return True
+            elif isinstance(statement, While) and self.contains_return(statement.body):
+                return True
+        return False
+
+    def check_after_return(self, body):
+        for i in range(len(body)):
+            statement = body[i]
+            if isinstance(statement, Return) and i < len(body) - 1:
+                raise SemanticError("istruzione dopo un return", body[i + 1].line)
+            if isinstance(statement, If):
+                self.check_after_return(statement.then_body)
+                self.check_after_return(statement.else_body)
+            elif isinstance(statement, While):
+                self.check_after_return(statement.body)
 
     # ---------- istruzioni ----------
 
-    def visit_Return(self, node):               # GIA' FATTO
+    def visit_Return(self, node):
         value_type = self.visit(node.value)
+        if self.current_function is None:
+            raise SemanticError("return fuori da una funzione", node.line)
         expected = self.current_function.return_type
         if value_type != expected:
             raise SemanticError(f"return di tipo {value_type}, la funzione restituisce {expected}", node.line)
 
     # TODO: visit_Let, visit_Assign, visit_If, visit_While, visit_Print
-    #       (If e While aprono un nuovo scope per ogni blocco).
+    #       (If e While aprono un nuovo scope per ogni blocco:
+    #       self.scopes.append({}) / self.scopes.pop()).
+    #       I parametri non si possono assegnare (servira' sapere se un nome
+    #       e' un parametro: per esempio salvate i parametri in un set a parte).
     #       int e real non si mescolano: in let e assegnazione il tipo del valore
     #       deve essere uguale a quello della variabile, come in visit_Return.
 
