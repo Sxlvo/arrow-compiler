@@ -23,50 +23,176 @@ class CodeGenerator:
         self.module = ir.Module(name="arrow")   # contiene tutte le funzioni
         self.builder = None                     # scrive le istruzioni nel blocco corrente
         self.functions = {}                     # nome Arrow -> ir.Function
-        # TODO: pila di scope nome -> indirizzo (alloca) delle variabili,
-        #       come la pila di semantic.py.
+        self.scopes = []                        # pila di dizionari nome -> alloca
+        self.printf = None                      # dichiarata in visit_Program
+        self.string_counter = 0                 # nomi univoci per le stringhe globali
+        self.string_globals = {}                # cache testo -> GlobalVariable
 
     def visit(self, node):                      # GIA' FATTO: visitor con riflessione
         method = getattr(self, "visit_" + type(node).__name__)
         return method(node)
 
+    # ---------- helper ----------
+
+    def lookup(self, name):
+        for scope in reversed(self.scopes):
+            if name in scope:
+                return scope[name]
+        raise KeyError(f"variabile non trovata: {name}")
+
+    def create_entry_alloca(self, llvm_type, name):
+        """Alloca sempre all'inizio del blocco entry (sicuro anche dentro while/if)."""
+        entry_block = self.builder.function.entry_basic_block
+        entry_builder = ir.IRBuilder()
+        entry_builder.position_at_start(entry_block)
+        alloca = entry_builder.alloca(llvm_type, name=name)
+        if self.builder.block is entry_block:
+            self.builder.position_at_end(entry_block)
+        return alloca
+
+    def make_string_constant(self, text):
+        """Restituisce un puntatore i8* a una stringa globale terminata da '\\0'."""
+        if text not in self.string_globals:
+            data = bytearray((text + "\0").encode("utf-8"))
+            const = ir.Constant(ir.ArrayType(ir.IntType(8), len(data)), data)
+            global_var = ir.GlobalVariable(
+                self.module, const.type, name=f".str.{self.string_counter}"
+            )
+            self.string_counter += 1
+            global_var.linkage = "internal"
+            global_var.global_constant = True
+            global_var.initializer = const
+            self.string_globals[text] = global_var
+        zero = ir.Constant(LLVM_TYPES["int"], 0)
+        return self.string_globals[text].gep([zero, zero])
+
+    def visit_block(self, body):
+        self.scopes.append({})
+        try:
+            for statement in body:
+                if self.builder.block.is_terminated:
+                    break
+                self.visit(statement)
+        finally:
+            self.scopes.pop()
+
     # ---------- programma e funzioni ----------
 
-    def visit_Program(self, node):              # GIA' FATTO
-        # TODO: dichiarare printf (serve per print; non e' nelle slide):
-        #   ir.Function(self.module, ir.FunctionType(i32, [i8*], var_arg=True), "printf")
+    def visit_Program(self, node):
+        printf_type = ir.FunctionType(
+            LLVM_TYPES["int"], [LLVM_TYPES["string"]], var_arg=True
+        )
+        self.printf = ir.Function(self.module, printf_type, name="printf")
         for function in node.functions:
             self.visit(function)
 
-    def visit_Function(self, node):             # GIA' FATTO in parte
+    def visit_Function(self, node):
         param_types = [LLVM_TYPES[p.param_type] for p in node.params]
         function_type = ir.FunctionType(LLVM_TYPES[node.return_type], param_types)
         llvm_function = ir.Function(self.module, function_type, name=node.name)
         self.functions[node.name] = llvm_function
         entry = llvm_function.append_basic_block("entry")
         self.builder = ir.IRBuilder(entry)
-        # TODO: per ogni parametro: alloca + store del valore llvm_function.args[i],
-        #       e aggiungerlo allo scope (stesso trattamento delle variabili let).
+        self.scopes = [{}]
+        for param, arg in zip(node.params, llvm_function.args):
+            alloca = self.create_entry_alloca(LLVM_TYPES[param.param_type], param.name)
+            self.builder.store(arg, alloca)
+            self.scopes[-1][param.name] = alloca
         for statement in node.body:
             if self.builder.block.is_terminated:  # dopo un return non si scrive altro
                 break
             self.visit(statement)
-        # TODO: se il blocco finale non e' terminato (nessun return eseguito),
-        #       restituire il valore predefinito del tipo (0, 0.0, false, "").
+        if not self.builder.block.is_terminated:
+            if node.return_type == "int":
+                self.builder.ret(ir.Constant(LLVM_TYPES["int"], 0))
+            elif node.return_type == "real":
+                self.builder.ret(ir.Constant(LLVM_TYPES["real"], 0.0))
+            elif node.return_type == "bool":
+                self.builder.ret(ir.Constant(LLVM_TYPES["bool"], 0))
+            elif node.return_type == "string":
+                self.builder.ret(self.make_string_constant(""))
 
     # ---------- istruzioni ----------
 
-    def visit_Return(self, node):               # GIA' FATTO
+    def visit_Return(self, node):
         value = self.visit(node.value)
         self.builder.ret(value)
 
-    # TODO: visit_Let     (alloca + store, e aggiungere allo scope)
-    #       visit_Assign  (store all'indirizzo trovato nello scope)
-    #       visit_Print   (chiamata a printf con un formato diverso per tipo)
-    #       visit_If      (blocchi then / else / merge e cbranch, come nelle slide)
-    #       visit_While   (blocchi cond / body / end)
-    # Attenzione: un ramo che termina con return e' gia' "terminated":
-    # aggiungete il salto al blocco merge solo se non lo e'.
+    def visit_Let(self, node):
+        value = self.visit(node.value)
+        alloca = self.create_entry_alloca(LLVM_TYPES[node.var_type], node.name)
+        self.builder.store(value, alloca)
+        self.scopes[-1][node.name] = alloca
+
+    def visit_Assign(self, node):
+        value = self.visit(node.value)
+        alloca = self.lookup(node.name)
+        self.builder.store(value, alloca)
+
+    def visit_Print(self, node):
+        value = self.visit(node.value)
+        value_type = node.value.type
+        if value_type == "int":
+            fmt = self.make_string_constant("%d\n")
+            self.builder.call(self.printf, [fmt, value])
+        elif value_type == "real":
+            fmt = self.make_string_constant("%f\n")
+            self.builder.call(self.printf, [fmt, value])
+        elif value_type == "string":
+            fmt = self.make_string_constant("%s\n")
+            self.builder.call(self.printf, [fmt, value])
+        elif value_type == "bool":
+            fmt = self.make_string_constant("%s\n")
+            true_str = self.make_string_constant("true")
+            false_str = self.make_string_constant("false")
+            text = self.builder.select(value, true_str, false_str)
+            self.builder.call(self.printf, [fmt, text])
+
+    def visit_If(self, node):
+        condition = self.visit(node.condition)
+        function = self.builder.function
+        then_block = function.append_basic_block("if.then")
+        else_block = function.append_basic_block("if.else")
+        merge_block = function.append_basic_block("if.merge")
+        self.builder.cbranch(condition, then_block, else_block)
+
+        has_merge = False
+
+        self.builder.position_at_end(then_block)
+        self.visit_block(node.then_body)
+        if not self.builder.block.is_terminated:
+            self.builder.branch(merge_block)
+            has_merge = True
+
+        self.builder.position_at_end(else_block)
+        self.visit_block(node.else_body)
+        if not self.builder.block.is_terminated:
+            self.builder.branch(merge_block)
+            has_merge = True
+
+        if has_merge:
+            self.builder.position_at_end(merge_block)
+        else:
+            function.blocks.remove(merge_block)
+
+    def visit_While(self, node):
+        function = self.builder.function
+        cond_block = function.append_basic_block("while.cond")
+        body_block = function.append_basic_block("while.body")
+        end_block = function.append_basic_block("while.end")
+
+        self.builder.branch(cond_block)
+
+        self.builder.position_at_end(cond_block)
+        condition = self.visit(node.condition)
+        self.builder.cbranch(condition, body_block, end_block)
+
+        self.builder.position_at_end(body_block)
+        self.visit_block(node.body)
+        if not self.builder.block.is_terminated:
+            self.builder.branch(cond_block)
+
+        self.builder.position_at_end(end_block)
 
     # ---------- espressioni: ogni visit_ restituisce un valore LLVM ----------
 
