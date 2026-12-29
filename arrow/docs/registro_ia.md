@@ -38,10 +38,11 @@ Dal 29/12: l'IA scrive le parti che mancano; noi studiamo tutto il codice a prog
 - Verificato da noi: _..._
 - Imparato: _..._
 
-**29/12 · Generazione del codice e test (fasi 8-10)**
+**29/12 · Generazione del codice, test e README (fasi 8-11)**
 - Scritto da Salvador in `codegen.py`: `printf`, scope, parametri, `let`, assegnazione, `print`, `if` e `while`.
 - Scritto dall'IA in `codegen.py`: costanti `real`, `bool` e `string`, lettura delle variabili (`visit_Name`), operatori, `not`, `if` espressione con `phi`, chiamate; nome LLVM diverso per una funzione Arrow chiamata `printf`, che si scontrava con quella del C.
-- Scritti dall'IA in `test_arrow.py`: test dei programmi validi, degli operatori e delle istruzioni.
+- Scritti dall'IA in `test_arrow.py`: test dei programmi validi, degli operatori, delle istruzioni e dei programmi errati.
+- Scritto dall'IA: `README.md` finale.
 - Verificato da noi: _..._
 - Imparato: _..._
 

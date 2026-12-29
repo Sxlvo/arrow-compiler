@@ -9,8 +9,10 @@ import unittest
 ARROW_DIR = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, ARROW_DIR)                   # per importare parser, semantic, ...
 
+from lark.exceptions import LarkError
+
 from parser import parse_program
-from semantic import check_program
+from semantic import check_program, SemanticError
 from codegen import generate_ir
 from arrowc import run_main
 
@@ -142,11 +144,40 @@ class TestStatements(unittest.TestCase):
 
 
 class TestInvalidPrograms(unittest.TestCase):
-    # TODO (fase 10): per ogni file in examples/invalid/
-    #  - sintassi_*.arrow  -> parse_program solleva un'eccezione di Lark
-    #    (self.assertRaises(LarkError) ...);
-    #  - semantica_*.arrow -> parse_program funziona, check_program solleva SemanticError.
-    pass
+
+    def read_examples(self, prefix):
+        """Restituisce le coppie (nome, testo) dei file examples/invalid/<prefix>*.arrow."""
+        folder = os.path.join(ARROW_DIR, "examples", "invalid")
+        examples = []
+        for name in sorted(os.listdir(folder)):
+            if name.startswith(prefix) and name.endswith(".arrow"):
+                with open(os.path.join(folder, name)) as file:
+                    examples.append((name, file.read()))
+        self.assertTrue(examples, "nessun esempio trovato")
+        return examples
+
+    def test_errori_di_sintassi(self):
+        for name, text in self.read_examples("sintassi_"):
+            with self.subTest(name):
+                with self.assertRaises(LarkError):
+                    parse_program(text)
+
+    def test_errori_semantici(self):
+        for name, text in self.read_examples("semantica_"):
+            with self.subTest(name):
+                program = parse_program(text)   # la sintassi e' corretta
+                with self.assertRaises(SemanticError):
+                    check_program(program)
+
+    def test_main_mancante(self):
+        program = parse_program("fn f(): int = 1")
+        with self.assertRaisesRegex(SemanticError, "main mancante"):
+            check_program(program)
+
+    def test_condizione_non_bool(self):
+        program = parse_program("fn main(): int { while 1 { } return 0; }")
+        with self.assertRaisesRegex(SemanticError, "riga 1: la condizione di while"):
+            check_program(program)
 
 
 if __name__ == "__main__":
