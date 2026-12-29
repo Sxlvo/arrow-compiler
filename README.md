@@ -68,5 +68,5 @@ Così, nella stessa fase, lavoriamo in parallelo su parti diverse dei file e `gi
 
 ## Regola di lavoro
 
-Il codice lo scriviamo noi. L'IA spiega, prepara lo scheletro con piccole parti commentate e rivede il nostro codice.
+Fino alla fase 7 il codice lo abbiamo scritto noi, con l'IA che spiegava, preparava lo scheletro e rivedeva. Dal 29/12 l'IA scrive anche le parti che mancano; noi le studiamo a progetto finito.
 L'uso dell'IA è registrato in [`arrow/docs/registro_ia.md`](arrow/docs/registro_ia.md) (richiesto per l'esame).

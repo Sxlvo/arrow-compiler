@@ -28,7 +28,7 @@ class CodeGenerator:
         self.string_counter = 0                 # nomi univoci per le stringhe globali
         self.string_globals = {}                # cache testo -> GlobalVariable
 
-    def visit(self, node):                      # GIA' FATTO: visitor con riflessione
+    def visit(self, node):                      # visitor con riflessione
         method = getattr(self, "visit_" + type(node).__name__)
         return method(node)
 
@@ -89,7 +89,9 @@ class CodeGenerator:
     def visit_Function(self, node):
         param_types = [LLVM_TYPES[p.param_type] for p in node.params]
         function_type = ir.FunctionType(LLVM_TYPES[node.return_type], param_types)
-        llvm_function = ir.Function(self.module, function_type, name=node.name)
+        # "printf" e' gia' il nome della funzione del C usata da print
+        llvm_name = "arrow.printf" if node.name == "printf" else node.name
+        llvm_function = ir.Function(self.module, function_type, name=llvm_name)
         self.functions[node.name] = llvm_function
         entry = llvm_function.append_basic_block("entry")
         self.builder = ir.IRBuilder(entry)
@@ -196,24 +198,72 @@ class CodeGenerator:
 
     # ---------- espressioni: ogni visit_ restituisce un valore LLVM ----------
 
-    def visit_IntLiteral(self, node):           # GIA' FATTO
+    def visit_IntLiteral(self, node):
         return ir.Constant(LLVM_TYPES["int"], node.value)
 
-    def visit_BinaryOp(self, node):             # GIA' FATTO solo + e - tra int
+    def visit_RealLiteral(self, node):
+        return ir.Constant(LLVM_TYPES["real"], node.value)
+
+    def visit_BoolLiteral(self, node):
+        return ir.Constant(LLVM_TYPES["bool"], int(node.value))
+
+    def visit_StringLiteral(self, node):
+        return self.make_string_constant(node.value)
+
+    def visit_Name(self, node):
+        return self.builder.load(self.lookup(node.name))
+
+    def visit_BinaryOp(self, node):
         left = self.visit(node.left)
         right = self.visit(node.right)
-        if node.type == "int" and node.op == "+":
-            return self.builder.add(left, right)
-        if node.type == "int" and node.op == "-":
-            return self.builder.sub(left, right)
-        # TODO: mul, sdiv (int); fadd fsub fmul fdiv (real);
-        #       icmp_signed / fcmp_ordered per i confronti;
-        #       and_ / or_ per i booleani.
-        raise NotImplementedError(node.op)
+        is_real = node.left.type == "real"      # i due operandi hanno lo stesso tipo
+        if node.op == "+":
+            return self.builder.fadd(left, right) if is_real else self.builder.add(left, right)
+        if node.op == "-":
+            return self.builder.fsub(left, right) if is_real else self.builder.sub(left, right)
+        if node.op == "*":
+            return self.builder.fmul(left, right) if is_real else self.builder.mul(left, right)
+        if node.op == "/":
+            return self.builder.fdiv(left, right) if is_real else self.builder.sdiv(left, right)
+        if node.op == "and":
+            return self.builder.and_(left, right)
+        if node.op == "or":
+            return self.builder.or_(left, right)
+        # restano i confronti: < <= > >= == !=
+        if is_real:
+            return self.builder.fcmp_ordered(node.op, left, right)
+        return self.builder.icmp_signed(node.op, left, right)
 
-    # TODO: visit_Name (load), visit_RealLiteral, visit_BoolLiteral,
-    #       visit_StringLiteral (variabile globale con il testo + '\0'),
-    #       visit_UnaryOp (not -> xor con 1), visit_IfExpr (phi), visit_Call.
+    def visit_UnaryOp(self, node):              # solo "not"
+        return self.builder.not_(self.visit(node.operand))
+
+    def visit_IfExpr(self, node):
+        condition = self.visit(node.condition)
+        function = self.builder.function
+        then_block = function.append_basic_block("ifexpr.then")
+        else_block = function.append_basic_block("ifexpr.else")
+        merge_block = function.append_basic_block("ifexpr.merge")
+        self.builder.cbranch(condition, then_block, else_block)
+
+        self.builder.position_at_end(then_block)
+        then_value = self.visit(node.then_expr)
+        then_end = self.builder.block           # un if annidato puo' aver cambiato blocco
+        self.builder.branch(merge_block)
+
+        self.builder.position_at_end(else_block)
+        else_value = self.visit(node.else_expr)
+        else_end = self.builder.block
+        self.builder.branch(merge_block)
+
+        self.builder.position_at_end(merge_block)
+        phi = self.builder.phi(LLVM_TYPES[node.type])
+        phi.add_incoming(then_value, then_end)
+        phi.add_incoming(else_value, else_end)
+        return phi
+
+    def visit_Call(self, node):
+        args = [self.visit(arg) for arg in node.args]
+        return self.builder.call(self.functions[node.name], args)
 
 
 def generate_ir(program):

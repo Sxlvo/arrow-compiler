@@ -3,8 +3,9 @@
 Serve per la relazione richiesta dalla traccia: strumenti, casi d'uso, vantaggi, svantaggi, lezioni imparate.
 **A ogni fase completate voi le righe "Verificato da noi" e "Imparato".**
 
-Strumento: Claude (Anthropic), modello Claude Opus 5.5, tramite Claude Code con accesso alla cartella del progetto.
-Regola di lavoro: il codice lo scriviamo noi; l'IA spiega, propone schemi e piccoli esempi commentati, e rivede il nostro codice.
+Strumento: Claude (Anthropic), modelli Claude Opus 5.5 e, dal 29/12, Claude Opus 5.6, tramite Claude Code con accesso alla cartella del progetto.
+Regola di lavoro fino al 28/12: il codice lo scriviamo noi; l'IA spiega, propone schemi e piccoli esempi commentati, e rivede il nostro codice.
+Dal 29/12: l'IA scrive le parti che mancano; noi studiamo tutto il codice a progetto finito e ci esercitiamo a modificarlo.
 
 ## Registro
 
@@ -29,6 +30,18 @@ Regola di lavoro: il codice lo scriviamo noi; l'IA spiega, propone schemi e picc
 **23/12 · Confronto con le slide e con Toy2, tipi più semplici**
 - IA: confronto di codice e proposta con slide e Toy2; ha segnalato due punti imprecisi nella proposta e un commento sbagliato in `codegen.py`, poi ha aggiornato proposta, commenti, esempi e issue.
 - Decisione nostra: `int` e `real` non sono compatibili, nessuna conversione automatica (cambia la scelta del 22/12).
+- Verificato da noi: _..._
+- Imparato: _..._
+
+**28/12 · Analisi semantica (fase 7)**
+- Scritta da noi (`semantic.py`), tranne il metodo `check_after_return`, scritto dall'IA su nostra richiesta. L'IA ha anche verificato il codice con gli esempi.
+- Verificato da noi: _..._
+- Imparato: _..._
+
+**29/12 · Generazione del codice e test (fasi 8-10)**
+- Scritto da Salvador in `codegen.py`: `printf`, scope, parametri, `let`, assegnazione, `print`, `if` e `while`.
+- Scritto dall'IA in `codegen.py`: costanti `real`, `bool` e `string`, lettura delle variabili (`visit_Name`), operatori, `not`, `if` espressione con `phi`, chiamate; nome LLVM diverso per una funzione Arrow chiamata `printf`, che si scontrava con quella del C.
+- Scritti dall'IA in `test_arrow.py`: test dei programmi validi, degli operatori e delle istruzioni.
 - Verificato da noi: _..._
 - Imparato: _..._
 
